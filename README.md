@@ -1,0 +1,39 @@
+# APM Spatial Analysis & Archaeological Prediction Workbench
+
+A full-stack geospatial workbench inspired by **DetectLab's APM 2.0**, built with **React + Vite + TypeScript + MapLibre GL JS** and **Python FastAPI + NumPy/SciPy/Shapely/PyProj/Rasterio**.
+
+## Modules
+
+1. **APM Probability Raster Engine**
+   - Multi-factor spatial modeling over any Area of Interest (AOI) using live Terrarium DEM tiles (or uploaded GeoTIFF DTM/LiDAR) and OpenStreetMap Overpass hydrography & built-up exclusion masks.
+   - Multi-factor alignment gate classifies cells into APM tiers (`1`, `2`, `3`, `4`, `4.5`, `5`), filtering high-potential zones (`>= 4.0`).
+   - Click any point on the map to inspect exact elevation, slope, aspect, water distance, APM score, and tier.
+
+2. **Archaeological Potential Zones (Delaunay Triangulation)**
+   - Constructs a Delaunay settlement network across known/uploaded archaeological sites and scores un-surveyed network gaps against the APM probability raster.
+
+3. **Terrain & Micro-Relief / LiDAR Viewer**
+   - Generates directional Hillshade, Slope, Topographic Position Index (TPI), and Local Relief Model (LRM) rasters plus positive/negative micro-relief anomaly markers.
+
+4. **Epoch Corpus Profiler & Area Report Export**
+   - Deduplicates multi-source site records, computes epoch breakdowns, and exports structured Markdown / HTML / print-PDF reports with heritage compliance notices.
+
+## Quick Start
+
+### Backend
+```powershell
+cd C:\Users\Jovan\apm-app\backend
+.\.venv\Scripts\python -m pip install -r requirements.txt
+.\.venv\Scripts\python -m uvicorn app.main:app --reload --port 8000
+```
+
+### Frontend
+```powershell
+cd C:\Users\Jovan\apm-app\frontend
+npm install
+npm run dev
+```
+
+Or run `.\start-dev.ps1` from `C:\Users\Jovan\apm-app`.
+
+> **Disclaimer:** This platform is a non-invasive landscape research and spatial modeling tool. Probability tiers measure environmental suitability—not subsurface verification. Always obtain landowner permission, respect protected heritage registers, and comply with national archaeological and metal-detecting regulations.
