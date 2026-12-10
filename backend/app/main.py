@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from typing import Any
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -41,8 +42,13 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=[
+        origin
+        if origin.startswith(("http://", "https://"))
+        else f"https://{origin}"
+        for origin in [os.getenv("FRONTEND_ORIGIN", "*")]
+    ],
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )

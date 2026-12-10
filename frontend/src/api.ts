@@ -11,6 +11,17 @@ import type {
   TriangulationResult,
 } from "./types";
 
+const configuredApiUrl = import.meta.env.VITE_API_URL?.trim();
+const apiBaseUrl = configuredApiUrl
+  ? configuredApiUrl.startsWith("http")
+    ? configuredApiUrl.replace(/\/+$/, "")
+    : `https://${configuredApiUrl.replace(/\/+$/, "")}`
+  : "";
+
+function apiUrl(path: string): string {
+  return `${apiBaseUrl}${path}`;
+}
+
 async function postJson<T>(url: string, body: unknown): Promise<T> {
   const res = await fetch(url, {
     method: "POST",
@@ -25,7 +36,7 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
 }
 
 export async function fetchPresets(): Promise<RegionPreset[]> {
-  const res = await fetch("/api/presets");
+  const res = await fetch(apiUrl("/api/presets"));
   if (!res.ok) throw new Error("Failed to load presets");
   const data = (await res.json()) as { presets: RegionPreset[] };
   return data.presets;
@@ -46,7 +57,7 @@ export async function runAPM(params: {
   serbia_archaeological_only: boolean;
   sites: SiteRecord[];
 }): Promise<APMResult> {
-  return postJson<APMResult>("/api/apm/run", params);
+  return postJson<APMResult>(apiUrl("/api/apm/run"), params);
 }
 
 export async function fetchSerbiaHeritageInAoi(params: {
@@ -58,7 +69,7 @@ export async function fetchSerbiaHeritageInAoi(params: {
   sites: SiteRecord[];
   warnings: string[];
 }> {
-  return postJson("/api/serbia/heritage", params);
+  return postJson(apiUrl("/api/serbia/heritage"), params);
 }
 
 export async function inspectPoint(
@@ -67,7 +78,7 @@ export async function inspectPoint(
   lon: number
 ): Promise<InspectPointResponse> {
   const res = await fetch(
-    `/api/apm/${encodeURIComponent(analysisId)}/inspect?lat=${lat}&lon=${lon}`
+    apiUrl(`/api/apm/${encodeURIComponent(analysisId)}/inspect?lat=${lat}&lon=${lon}`)
   );
   if (!res.ok) throw new Error(await res.text());
   return (await res.json()) as InspectPointResponse;
@@ -80,7 +91,7 @@ export async function runTriangulation(params: {
   epoch_filter: string | null;
   crs_override: string | null;
 }): Promise<TriangulationResult> {
-  return postJson<TriangulationResult>("/api/triangulation/run", params);
+  return postJson<TriangulationResult>(apiUrl("/api/triangulation/run"), params);
 }
 
 export async function analyzeTerrain(params: {
@@ -94,7 +105,7 @@ export async function analyzeTerrain(params: {
   use_live_dem: boolean;
   crs_override: string | null;
 }): Promise<TerrainAnalyzeResult> {
-  return postJson<TerrainAnalyzeResult>("/api/terrain/analyze", params);
+  return postJson<TerrainAnalyzeResult>(apiUrl("/api/terrain/analyze"), params);
 }
 
 export async function uploadSitesFile(file: File): Promise<{
@@ -105,7 +116,7 @@ export async function uploadSitesFile(file: File): Promise<{
 }> {
   const form = new FormData();
   form.append("file", file);
-  const res = await fetch("/api/sites/upload", { method: "POST", body: form });
+  const res = await fetch(apiUrl("/api/sites/upload"), { method: "POST", body: form });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
@@ -121,7 +132,7 @@ export async function uploadDemFile(file: File): Promise<{
 }> {
   const form = new FormData();
   form.append("file", file);
-  const res = await fetch("/api/dem/upload", { method: "POST", body: form });
+  const res = await fetch(apiUrl("/api/dem/upload"), { method: "POST", body: form });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
@@ -135,5 +146,5 @@ export async function generateReport(params: {
   triangulation_result: TriangulationResult | null;
   terrain_result: TerrainAnalyzeResult | null;
 }): Promise<ReportResponse> {
-  return postJson<ReportResponse>("/api/report/generate", params);
+  return postJson<ReportResponse>(apiUrl("/api/report/generate"), params);
 }

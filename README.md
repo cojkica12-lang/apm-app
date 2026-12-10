@@ -36,4 +36,14 @@ npm run dev
 
 Or run `.\start-dev.ps1` from `C:\Users\Jovan\apm-app`.
 
+## Deploy to Render
+
+This repository includes a Render Blueprint for the FastAPI backend and static frontend.
+
+1. Push the repository to GitHub.
+2. In Render, choose **New → Blueprint**, connect this repository, and apply the `render.yaml` configuration.
+3. Wait for both services to finish deploying. Open the `apm-app-frontend` service URL.
+
+The Blueprint connects the frontend to the backend and restricts backend CORS to the deployed frontend. The free backend may sleep while idle, so its first request can take longer. Uploaded DEM files and cached data are stored on the service filesystem and may not persist across redeploys on the free plan.
+
 > **Disclaimer:** This platform is a non-invasive landscape research and spatial modeling tool. Probability tiers measure environmental suitability—not subsurface verification. Always obtain landowner permission, respect protected heritage registers, and comply with national archaeological and metal-detecting regulations.
