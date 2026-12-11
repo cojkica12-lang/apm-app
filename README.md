@@ -4,6 +4,11 @@ A full-stack geospatial workbench inspired by **DetectLab's APM 2.0**, built wit
 
 ## Modules
 
+0. **Historical map context**
+   - Starts centered on Smederevska Palanka with an approximately 40 km surrounding analysis area.
+   - The `Historic data` basemap uses OpenHistoricalMap's open historical features and styles (CC0); it is not a scanned historical topographic sheet.
+   - The `1869–1887 map` link opens Arcanum's Third Military Survey viewer for the area. Arcanum states that high-resolution archival access requires a subscription.
+
 1. **APM Probability Raster Engine**
    - Multi-factor spatial modeling over any Area of Interest (AOI) using live Terrarium DEM tiles (or uploaded GeoTIFF DTM/LiDAR) and OpenStreetMap Overpass hydrography & built-up exclusion masks.
    - Multi-factor alignment gate classifies cells into APM tiers (`1`, `2`, `3`, `4`, `4.5`, `5`), filtering high-potential zones (`>= 4.0`).

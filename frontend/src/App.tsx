@@ -38,14 +38,49 @@ import type {
   TriangulationResult,
 } from "./types";
 
-type BasemapId = "osm" | "topo" | "satellite";
+type BasemapId = "osm" | "topo" | "satellite" | "historical";
 type DrawerTab = "apm" | "triangulation" | "terrain" | "corpus";
 
 const DEFAULT_BBOX: BoundingBox = {
-  south: 44.68,
-  west: 21.14,
-  north: 44.78,
-  east: 21.30,
+  south: 44.014,
+  west: 20.460,
+  north: 44.732,
+  east: 21.456,
+};
+
+const HISTORICAL_STYLE_URL =
+  "https://unpkg.com/@openhistoricalmap/map-styles@0.9.24/dist/historical/historical.json";
+const ARCANUM_THIRD_SURVEY_URL =
+  "https://maps.arcanum.com/en/map/thirdsurvey25000/?layers=129&bbox=20.460%2C44.014%2C21.456%2C44.732";
+const BASE_MAP_STYLE: maplibregl.StyleSpecification = {
+  version: 8,
+  sources: {
+    "base-osm": {
+      type: "raster",
+      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+      tileSize: 256,
+      attribution: "&copy; OpenStreetMap contributors",
+    },
+    "base-topo": {
+      type: "raster",
+      tiles: ["https://tile.opentopomap.org/{z}/{x}/{y}.png"],
+      tileSize: 256,
+      attribution: "&copy; OpenTopoMap (CC-BY-SA)",
+    },
+    "base-sat": {
+      type: "raster",
+      tiles: [
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      ],
+      tileSize: 256,
+      attribution: "Tiles &copy; Esri",
+    },
+  },
+  layers: [
+    { id: "layer-osm", type: "raster", source: "base-osm", layout: { visibility: "none" } },
+    { id: "layer-topo", type: "raster", source: "base-topo", layout: { visibility: "visible" } },
+    { id: "layer-sat", type: "raster", source: "base-sat", layout: { visibility: "none" } },
+  ],
 };
 
 const EMPTY_FC: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
@@ -58,6 +93,14 @@ const TIER_LEGEND = [
   { label: "Class 2 (Low)", color: "#3b82f6" },
   { label: "Class 1 (Very Low)", color: "#64748b" },
 ];
+
+const SMEDEREVSKA_PALANKA_PRESET: RegionPreset = {
+  id: "smederevska-palanka",
+  name: "Serbia — Smederevska Palanka & surroundings (~40 km)",
+  crs_hint: "EPSG:32634",
+  bbox: DEFAULT_BBOX,
+  sample_sites: [],
+};
 
 function bboxToGeoJSON(bbox: BoundingBox): GeoJSON.FeatureCollection {
   return {
@@ -107,11 +150,13 @@ export default function App() {
 
   // Region & AOI state
   const [presets, setPresets] = useState<RegionPreset[]>([]);
-  const [selectedPresetId, setSelectedPresetId] = useState("viminacium-mlava");
-  const [regionName, setRegionName] = useState("Serbia — Viminacium / Danube & Mlava Basin");
+  const [selectedPresetId, setSelectedPresetId] = useState("smederevska-palanka");
+  const [regionName, setRegionName] = useState(SMEDEREVSKA_PALANKA_PRESET.name);
   const [bbox, setBbox] = useState<BoundingBox>(DEFAULT_BBOX);
-  const [coordInput, setCoordInput] = useState("44.7370, 21.2256");
-  const [crsOverride, setCrsOverride] = useState<string>("EPSG:32634");
+  const [coordInput, setCoordInput] = useState("44.3730, 20.9580");
+  const [crsOverride, setCrsOverride] = useState<string>(
+    SMEDEREVSKA_PALANKA_PRESET.crs_hint || ""
+  );
 
   // Basemap & Layer visibility
   const [basemap, setBasemap] = useState<BasemapId>("topo");
@@ -205,12 +250,14 @@ export default function App() {
     fetchPresets()
       .then((list) => {
         setPresets(list);
-        if (list.length > 0) {
-          setSelectedPresetId(list[0].id);
-          setRegionName(list[0].name);
-          setBbox(list[0].bbox);
-          setUserSites(list[0].sample_sites);
-          setCrsOverride(list[0].crs_hint || "");
+        const defaultPreset =
+          list.find((preset) => preset.id === SMEDEREVSKA_PALANKA_PRESET.id) ?? list[0];
+        if (defaultPreset) {
+          setSelectedPresetId(defaultPreset.id);
+          setRegionName(defaultPreset.name);
+          setBbox(defaultPreset.bbox);
+          setUserSites(defaultPreset.sample_sites);
+          setCrsOverride(defaultPreset.crs_hint || "");
         }
       })
       .catch(() => {
@@ -224,44 +271,19 @@ export default function App() {
 
     const map = new maplibregl.Map({
       container: mapContainerRef.current,
-      style: {
-        version: 8,
-        sources: {
-          "base-osm": {
-            type: "raster",
-            tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-            tileSize: 256,
-            attribution: "&copy; OpenStreetMap contributors",
-          },
-          "base-topo": {
-            type: "raster",
-            tiles: ["https://tile.opentopomap.org/{z}/{x}/{y}.png"],
-            tileSize: 256,
-            attribution: "&copy; OpenTopoMap (CC-BY-SA)",
-          },
-          "base-sat": {
-            type: "raster",
-            tiles: [
-              "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-            ],
-            tileSize: 256,
-            attribution: "Tiles &copy; Esri",
-          },
-        },
-        layers: [
-          { id: "layer-osm", type: "raster", source: "base-osm", layout: { visibility: "none" } },
-          { id: "layer-topo", type: "raster", source: "base-topo", layout: { visibility: "visible" } },
-          { id: "layer-sat", type: "raster", source: "base-sat", layout: { visibility: "none" } },
-        ],
-      },
-      center: [(DEFAULT_BBOX.west + DEFAULT_BBOX.east) / 2, (DEFAULT_BBOX.south + DEFAULT_BBOX.north) / 2],
-      zoom: 11.4,
+      style: BASE_MAP_STYLE,
+      center: [20.958, 44.373],
+      zoom: 9.1,
     });
 
     map.addControl(new maplibregl.NavigationControl(), "top-right");
     map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
 
-    map.on("load", () => {
+    const addDataLayers = () => {
+      if (map.getSource("aoi-box")) {
+        setMapReady(true);
+        return;
+      }
       // Vector overlay sources
       map.addSource("aoi-box", { type: "geojson", data: bboxToGeoJSON(DEFAULT_BBOX) });
       map.addSource("water-src", { type: "geojson", data: EMPTY_FC });
@@ -365,7 +387,10 @@ export default function App() {
       });
 
       setMapReady(true);
-    });
+    };
+
+    map.on("load", addDataLayers);
+    map.on("style.load", addDataLayers);
 
     mapRef.current = map;
     return () => {
@@ -378,6 +403,18 @@ export default function App() {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
+    const hasStandardBasemaps = Boolean(map.getSource("base-osm"));
+    if (basemap === "historical" && hasStandardBasemaps) {
+      setMapReady(false);
+      map.setStyle(HISTORICAL_STYLE_URL, { diff: false });
+      return;
+    }
+    if (basemap !== "historical" && !hasStandardBasemaps) {
+      setMapReady(false);
+      map.setStyle(BASE_MAP_STYLE, { diff: false });
+      return;
+    }
+    if (basemap === "historical") return;
     map.setLayoutProperty("layer-osm", "visibility", basemap === "osm" ? "visible" : "none");
     map.setLayoutProperty("layer-topo", "visibility", basemap === "topo" ? "visible" : "none");
     map.setLayoutProperty("layer-sat", "visibility", basemap === "satellite" ? "visible" : "none");
@@ -1076,16 +1113,36 @@ export default function App() {
           {/* Floating Layer Controls */}
           <div className="map-overlay-top">
             <div className="map-pill-bar">
-              {(["topo", "osm", "satellite"] as const).map((b) => (
+              {(["topo", "osm", "satellite", "historical"] as const).map((b) => (
                 <button
                   key={b}
                   type="button"
                   className={`layer-toggle ${basemap === b ? "active" : ""}`}
                   onClick={() => setBasemap(b)}
+                  title={
+                    b === "historical"
+                      ? "Open historical map features; not a scanned archival sheet"
+                      : undefined
+                  }
                 >
-                  {b === "topo" ? "Topo" : b === "osm" ? "Streets" : "Satellite"}
+                  {b === "topo"
+                    ? "Topo"
+                    : b === "osm"
+                      ? "Streets"
+                      : b === "satellite"
+                        ? "Satellite"
+                        : "Historic data"}
                 </button>
               ))}
+              <a
+                className="layer-toggle"
+                href={ARCANUM_THIRD_SURVEY_URL}
+                target="_blank"
+                rel="noreferrer"
+                title="Open the 1869–1887 Third Military Survey in Arcanum Maps; high-resolution access requires a subscription"
+              >
+                1869–1887 map ↗
+              </a>
             </div>
 
             <div className="map-pill-bar">
@@ -1163,6 +1220,12 @@ export default function App() {
             ))}
             <div className="legend-row" style={{ marginTop: 6, color: "#94a3b8" }}>
               <span>Click inside AOI to inspect cell</span>
+            </div>
+            <div className="legend-row" style={{ marginTop: 6, color: "#94a3b8" }}>
+              <span>
+                Historic data: OpenHistoricalMap (not a scanned map). Archival 1869–1887 map
+                opens in Arcanum.
+              </span>
             </div>
           </div>
 

@@ -55,6 +55,13 @@ app.add_middleware(
 
 REGION_PRESETS: list[dict[str, Any]] = [
     {
+        "id": "smederevska-palanka",
+        "name": "Serbia — Smederevska Palanka & surroundings (~40 km)",
+        "crs_hint": "EPSG:32634",
+        "bbox": {"south": 44.014, "west": 20.460, "north": 44.732, "east": 21.456},
+        "sample_sites": [],
+    },
+    {
         "id": "viminacium-mlava",
         "name": "Serbia — Viminacium / Danube & Mlava Basin",
         "crs_hint": "EPSG:32634",

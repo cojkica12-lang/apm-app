@@ -30,7 +30,17 @@ def test_health_and_presets() -> None:
 
     presets = client.get("/api/presets")
     assert presets.status_code == 200
-    assert len(presets.json()["presets"]) >= 3
+    preset_list = presets.json()["presets"]
+    assert len(preset_list) >= 3
+    palanka = next(preset for preset in preset_list if preset["id"] == "smederevska-palanka")
+    assert palanka["bbox"] == {
+        "south": 44.014,
+        "west": 20.460,
+        "north": 44.732,
+        "east": 21.456,
+    }
+    BoundingBox(**palanka["bbox"])
+    assert palanka["sample_sites"] == []
 
 
 def test_site_parsing_and_deduplication() -> None:
